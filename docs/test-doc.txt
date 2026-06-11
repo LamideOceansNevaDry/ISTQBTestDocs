@@ -1,1 +1,9 @@
+Test Cases
+Test Case ID	Module	Test Scenario	Steps	Expected Result	Status
+TC_001	Login	Login with valid credentials	Enter username and password	User logs in successfully	Pending
+TC_002	Login	Invalid password	Enter wrong password	Error message displayed	Pending
+TC_003	Dashboard	View dashboard	Login and open dashboard	Dashboard loads successfully	Pending
+TC_004	Reports	Generate report	Click Generate Report	Report generated successfully	Pending
+TC_005	Logout	Logout user	Click Logout button	User logged out successfully	Pending
+
 
