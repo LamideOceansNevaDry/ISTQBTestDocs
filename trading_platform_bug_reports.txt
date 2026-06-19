@@ -1,0 +1,84 @@
+================================================================================
+TRADING APP ACQUISITION SYSTEM - COMPREHENSIVE BUG REPORT DOCUMENT
+================================================================================
+Document Type: Quality Assurance Defect Log & Severity Analysis
+Target Platforms: Android iOS Mobile App, Web Browser Engine
+Date: June 19, 2026
+Cycle Status: 3 Critical/High Defects Discovered
+
+--------------------------------------------------------------------------------
+BUG REPORT 01: CRITICAL DATA VALIDATION BYPASS (BUG ID: BUG-ORD-001)
+--------------------------------------------------------------------------------
+Defect Title: Market Order Accepted and Executed During Off-Market Hours
+Severity: Critical (Blocker)
+Priority: High (Immediate Fix Required)
+Component: Order Matching Engine & Gateway API
+Environment: macOS Chrome (Web Platform)
+Reference Link: US-ORD-007, REQ-TIME-02 (Market Closed Scenarios)
+
+Description:
+The order execution sub-system completely fails to cross-reference the current transaction system time with exchange operational hours when handling standard 'Market Orders'. A user was able to issue and instantly fill a market buy order at 11:00 PM EST on a Sunday night, which should be physically impossible as the underlying stock exchange markets were closed.
+
+Steps to Reproduce:
+1. Log into the Trading platform web console using standard verified credentials.
+2. Search for the ticker symbol 'MSFT'.
+3. Open the order configuration interface and choose 'Market Order' with a valid quantity (e.g., 10 shares).
+4. Force submission of the buy order at 11:00 PM EST on Sunday.
+5. Review the 'Active Portfolio' and 'Order Execution Log'.
+
+Expected Result:
+The platform front-end blocks submission and displays a warning banner: "Market is currently closed. Market orders are restricted to standard hours." If bypassed, the Backend matching API must reject the incoming transaction with HTTP Error code 400 (Bad Request: Market Closed).
+
+Actual Result:
+The market order is accepted, routed to an unconstrained internal ledger, and marked immediately as 'Filled' at the stale closing price of Friday afternoon. Cash balance is reduced and fake shares are allocated to the user's dashboard.
+
+--------------------------------------------------------------------------------
+BUG REPORT 02: HIGH SEVERITY AUTHENTICATION ACCIDENT (BUG ID: BUG-SEC-002)
+--------------------------------------------------------------------------------
+Defect Title: Concurrent Active Multi-Device Sessions Permitted Without Session Invalidation
+Severity: High
+Priority: Medium-High
+Component: Authentication Middleware / JWT Revocation Ledger
+Environment: Device A (Windows Chrome) & Device B (Mac Safari) Concurrent Mix
+Reference Link: US-SEC-008, REQ-SEC-22 (Multiple Browser Sessions)
+
+Description:
+The system configuration does not enforce absolute concurrency restrictions or token lifecycle checks on a single active account credential. A single user can create infinite parallel active web/mobile sessions on separate physical workstations across the globe. No warning alerts or invalidations occur, opening up high vectors for compromised accounts and parallel unauthorized trade order submission.
+
+Steps to Reproduce:
+1. Log into a valid trading profile on physical Device A (Chrome).
+2. Without logging out of Device A, open an independent machine (Device B - Safari).
+3. Authenticate using the exact same username, password, and MFA code combo.
+4. Execute concurrent actions simultaneously on both devices.
+
+Expected Result:
+According to Security Requirement REQ-SEC-22, the system must terminate the legacy active token on Device A immediately upon creation of a new valid token on Device B, forcing Device A to redirect to login on its next tick event.
+
+Actual Result:
+Both sessions stay perfectly valid and active. Orders can be fired simultaneously from both devices without any cross-device token collision warning or active session termination.
+
+--------------------------------------------------------------------------------
+BUG REPORT 03: CRITICAL INSECURE DIRECT OBJECT REFERENCE (BUG ID: BUG-SEC-003)
+--------------------------------------------------------------------------------
+Defect Title: IDOR Vulnerability via URL Account Parameter Alteration
+Severity: Critical (Data Leakage & Compromise)
+Priority: High
+Component: API Security Gateway & Authorization Handlers
+Environment: Postman Endpoint Inspection Tool & Web Front-end
+Reference Link: US-SEC-012, REQ-SEC-35 (Security and Authorization Checks)
+
+Description:
+A severe Broken Object Level Authorization (BOLA/IDOR) defect exists within the portfolio fetching endpoint architecture. The authorization middleware verifies that a token is valid, but fails to check if the specific data entity requested belongs to the user context inside that token. Changing a query string numerical parameter enables total visibility into third-party portfolios.
+
+Steps to Reproduce:
+1. Log in as standard user 'TestUser_A' (Assigned ID: 10045).
+2. Intercept or view the network request for portfolio generation: `/api/v1/portfolio?account_id=10045`.
+3. Alter the query string variable manually to a known target user: `/api/v1/portfolio?account_id=10046`.
+4. Fire request.
+
+Expected Result:
+The backend gateway rejects the query with an HTTP Status Code `403 Forbidden` response, preventing unauthorized visibility into other clients' financial balances.
+
+Actual Result:
+The system responds with a status of `200 OK` and dumps the complete, private holding details, cash positions, and trade histories of user 10046 directly to the requester.
+================================================================================
